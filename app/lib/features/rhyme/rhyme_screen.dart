@@ -168,67 +168,70 @@ class _RhymeScreenState extends ConsumerState<RhymeScreen> with HushOnLeave {
   Widget build(BuildContext context) {
     final st = _b.stations[_station];
     final q = _q;
-    return WithMusic(
-      music: Music.rhyme,
-      child: Scaffold(
-        body: ToyBg(
-          child: SafeArea(
-            child: Stack(children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 620),
-                  child: Column(children: [
-                    TopBar(title: Module.rhyme.zh, onHome: () => context.go('/'), station: st, onSpeak: _ask),
-                    const SizedBox(height: 8),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: SizedBox(width: double.infinity, child: Bubble(text: _question, onTap: _ask, speaker: true, size: 22)),
-                    ),
-                    Expanded(
-                      flex: 5,
-                      child: LayoutBuilder(builder: (context, box) {
-                        final size = math.min((box.maxWidth - 56) / 3, box.maxHeight * .8);
-                        return Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                          for (final w in q.options)
-                            Wiggle(
-                              trigger: _shake[w.id] ?? 0,
-                              amount: .12,
-                              child: AnimatedScale(
-                                duration: const Duration(milliseconds: 250),
-                                scale: _picked.contains(w) ? 1.07 : 1,
-                                child: WordCard(
-                                  word: w,
-                                  size: size,
-                                  ring: _picked.contains(w) ? (_solved ? Toy.green : Toy.yellow) : null,
-                                  faded: _solved && !_picked.contains(w),
-                                  onTap: () => _tap(w),
+    return SystemBack(
+      onBack: () => context.go('/'),
+      child: WithMusic(
+        music: Music.rhyme,
+        child: Scaffold(
+          body: ToyBg(
+            child: SafeArea(
+              child: Stack(children: [
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 620),
+                    child: Column(children: [
+                      TopBar(title: Module.rhyme.zh, onHome: () => context.go('/'), station: st, onSpeak: _ask),
+                      const SizedBox(height: 8),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: SizedBox(width: double.infinity, child: Bubble(text: _question, onTap: _ask, speaker: true, size: 22)),
+                      ),
+                      Expanded(
+                        flex: 5,
+                        child: LayoutBuilder(builder: (context, box) {
+                          final size = math.min((box.maxWidth - 56) / 3, box.maxHeight * .8);
+                          return Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                            for (final w in q.options)
+                              Wiggle(
+                                trigger: _shake[w.id] ?? 0,
+                                amount: .12,
+                                child: AnimatedScale(
+                                  duration: const Duration(milliseconds: 250),
+                                  scale: _picked.contains(w) ? 1.07 : 1,
+                                  child: WordCard(
+                                    word: w,
+                                    size: size,
+                                    ring: _picked.contains(w) ? (_solved ? Toy.green : Toy.yellow) : null,
+                                    faded: _solved && !_picked.contains(w),
+                                    onTap: () => _tap(w),
+                                  ),
                                 ),
                               ),
-                            ),
-                        ]);
-                      }),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 250),
-                        child: Container(
-                          key: ValueKey(_said),
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                          decoration: toyBox(_solved ? const Color(0xFFE5F7DF) : Toy.paper, radius: 20, shadow: false),
-                          child: Text(_said, textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Toy.ink, height: 1.35)),
+                          ]);
+                        }),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 250),
+                          child: Container(
+                            key: ValueKey(_said),
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                            decoration: toyBox(_solved ? const Color(0xFFE5F7DF) : Toy.paper, radius: 20, shadow: false),
+                            child: Text(_said, textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Toy.ink, height: 1.35)),
+                          ),
                         ),
                       ),
-                    ),
-                    Expanded(flex: 3, child: _train()),
-                    Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(Strings.questionNo(_i + 1, _qs.length), style: const TextStyle(fontSize: 14, color: Toy.inkSoft))),
-                  ]),
+                      Expanded(flex: 3, child: _train()),
+                      Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(Strings.questionNo(_i + 1, _qs.length), style: const TextStyle(fontSize: 14, color: Toy.inkSoft))),
+                    ]),
+                  ),
                 ),
-              ),
-              Positioned.fill(child: Confetti(trigger: _party)),
-              if (_done) Positioned.fill(child: DonePanel(title: Strings.rhymeDone, actions: doneActions(context, ref, next: Module.find, again: _restart))),
-            ]),
+                Positioned.fill(child: Confetti(trigger: _party)),
+                if (_done) Positioned.fill(child: DonePanel(title: Strings.rhymeDone, actions: doneActions(context, ref, next: Module.find, again: _restart))),
+              ]),
+            ),
           ),
         ),
       ),

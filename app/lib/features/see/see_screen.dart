@@ -102,98 +102,101 @@ class _SeeScreenState extends ConsumerState<SeeScreen> with HushOnLeave {
     final z = _b.symbols[_sym]!;
     final word = _b.words[z.wordId]!;
     final big = g.settings.level == Level.big;
-    return WithMusic(
-      music: Music.station,
-      child: Scaffold(
-        body: ToyBg(
-          child: SafeArea(
-            child: Stack(children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 620),
-                  child: Column(children: [
-                    TopBar(title: Module.see.zh, onHome: () => context.go('/'), station: st, onSpeak: _again),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
-                        child: Container(
-                          decoration: toyBox(Toy.paper, radius: 30),
-                          child: LayoutBuilder(builder: (context, box) {
-                            final cw = math.min(box.maxWidth * .58, box.maxHeight * .5);
-                            return Stack(children: [
-                              Positioned(
-                                left: 16,
-                                right: 16,
-                                top: 14,
-                                child: Align(alignment: Alignment.topLeft, child: Bubble(text: _line.replaceAll('。', '！'), onTap: _again, speaker: true, size: 20)),
-                              ),
-                              Positioned(
-                                left: 10,
-                                bottom: cw * .55,
-                                width: math.min(box.maxWidth * .46, 230),
-                                height: math.min(box.maxWidth * .46, 230),
-                                child: Semantics(
-                                  container: true,
-                                  button: true,
-                                  label: word.zh,
-                                  excludeSemantics: true,
-                                  onTap: _again,
-                                  child: Pressable(onTap: _again, sound: null, child: Hop(trigger: _hop, height: 18, child: Wiggle(trigger: _hop, child: Art('words/${word.id}')))),
+    return SystemBack(
+      onBack: () => context.go('/'),
+      child: WithMusic(
+        music: Music.station,
+        child: Scaffold(
+          body: ToyBg(
+            child: SafeArea(
+              child: Stack(children: [
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 620),
+                    child: Column(children: [
+                      TopBar(title: Module.see.zh, onHome: () => context.go('/'), station: st, onSpeak: _again),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
+                          child: Container(
+                            decoration: toyBox(Toy.paper, radius: 30),
+                            child: LayoutBuilder(builder: (context, box) {
+                              final cw = math.min(box.maxWidth * .58, box.maxHeight * .5);
+                              return Stack(children: [
+                                Positioned(
+                                  left: 16,
+                                  right: 16,
+                                  top: 14,
+                                  child: Align(alignment: Alignment.topLeft, child: Bubble(text: _line.replaceAll('。', '！'), onTap: _again, speaker: true, size: 20)),
                                 ),
-                              ),
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                bottom: 10,
-                                child: OnTrack(
-                                  track: 18,
-                                  child: Align(
-                                    alignment: Alignment.bottomRight,
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(right: 18),
-                                      child: Semantics(
-                                        key: const ValueKey('big-carriage'),
-                                        container: true,
-                                        button: true,
-                                        label: '$_sym車廂',
-                                        excludeSemantics: true,
-                                        onTap: _again,
-                                        child: Pressable(
+                                Positioned(
+                                  left: 10,
+                                  bottom: cw * .55,
+                                  width: math.min(box.maxWidth * .46, 230),
+                                  height: math.min(box.maxWidth * .46, 230),
+                                  child: Semantics(
+                                    container: true,
+                                    button: true,
+                                    label: word.zh,
+                                    excludeSemantics: true,
+                                    onTap: _again,
+                                    child: Pressable(onTap: _again, sound: null, child: Hop(trigger: _hop, height: 18, child: Wiggle(trigger: _hop, child: Art('words/${word.id}')))),
+                                  ),
+                                ),
+                                Positioned(
+                                  left: 0,
+                                  right: 0,
+                                  bottom: 10,
+                                  child: OnTrack(
+                                    track: 18,
+                                    child: Align(
+                                      alignment: Alignment.bottomRight,
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(right: 18),
+                                        child: Semantics(
+                                          key: const ValueKey('big-carriage'),
+                                          container: true,
+                                          button: true,
+                                          label: '$_sym車廂',
+                                          excludeSemantics: true,
                                           onTap: _again,
-                                          sound: null,
-                                          child: Wiggle(trigger: _wiggle, amount: .18, child: Hop(trigger: _hop, child: Carriage(station: _station, sym: _sym, width: cw))),
+                                          child: Pressable(
+                                            onTap: _again,
+                                            sound: null,
+                                            child: Wiggle(trigger: _wiggle, amount: .18, child: Hop(trigger: _hop, child: Carriage(station: _station, sym: _sym, width: cw))),
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              if (big)
-                                Positioned(
-                                  right: 16,
-                                  top: 80,
-                                  child: PillButton(label: Strings.storyOf(_sym), color: Toy.purple, icon: Icons.auto_stories_rounded, height: 50, onTap: _story),
-                                ),
-                            ]);
-                          }),
+                                if (big)
+                                  Positioned(
+                                    right: 16,
+                                    top: 80,
+                                    child: PillButton(label: Strings.storyOf(_sym), color: Toy.purple, icon: Icons.auto_stories_rounded, height: 50, onTap: _story),
+                                  ),
+                              ]);
+                            }),
+                          ),
                         ),
                       ),
-                    ),
-                    Text('${st.name}站的車廂', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Toy.inkSoft)),
-                    StationRow(syms: _row, station: _station, picked: _sym, onPick: _pick, done: (s) => g.of(s).seen, width: 70),
-                    const Padding(padding: EdgeInsets.only(bottom: 8), child: Text(Strings.seeTap, style: TextStyle(fontSize: 14, color: Toy.inkSoft))),
-                  ]),
-                ),
-              ),
-              Positioned.fill(child: Confetti(trigger: _party)),
-              if (_done)
-                Positioned.fill(
-                  child: DonePanel(
-                    title: Strings.seeAll,
-                    actions: doneActions(context, ref, next: Module.listen, again: () => setState(() => _done = false)),
+                      Text('${st.name}站的車廂', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Toy.inkSoft)),
+                      StationRow(syms: _row, station: _station, picked: _sym, onPick: _pick, done: (s) => g.of(s).seen, width: 70),
+                      const Padding(padding: EdgeInsets.only(bottom: 8), child: Text(Strings.seeTap, style: TextStyle(fontSize: 14, color: Toy.inkSoft))),
+                    ]),
                   ),
                 ),
-            ]),
+                Positioned.fill(child: Confetti(trigger: _party)),
+                if (_done)
+                  Positioned.fill(
+                    child: DonePanel(
+                      title: Strings.seeAll,
+                      actions: doneActions(context, ref, next: Module.listen, again: () => setState(() => _done = false)),
+                    ),
+                  ),
+              ]),
+            ),
           ),
         ),
       ),

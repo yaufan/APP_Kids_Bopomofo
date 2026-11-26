@@ -214,96 +214,99 @@ class _WriteScreenState extends ConsumerState<WriteScreen> with SingleTickerProv
     final g = ref.watch(gameProvider);
     final st = _b.stations[_station];
     final left = g.settings.leftHanded;
-    return WithMusic(
-      music: Music.write,
-      child: Scaffold(
-        body: ToyBg(
-          child: SafeArea(
-            child: Stack(children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 620),
-                  child: Column(children: [
-                    TopBar(title: Module.write.zh, onHome: () => context.go('/'), station: st, onSpeak: () => speak(ref, _symbolLine(_sym))),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6, bottom: 4),
-                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        for (final s in WriteStep.values) _StepChip(step: s, on: s == _step, onTap: () => _go(s)),
-                      ]),
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(22, 6, 22, 6),
-                        child: Center(
-                          child: AspectRatio(
-                            aspectRatio: .92,
-                            child: Container(
-                              decoration: toyBox(st.color, radius: 34),
-                              padding: const EdgeInsets.fromLTRB(16, 16, 16, 22),
+    return SystemBack(
+      onBack: () => context.go('/'),
+      child: WithMusic(
+        music: Music.write,
+        child: Scaffold(
+          body: ToyBg(
+            child: SafeArea(
+              child: Stack(children: [
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 620),
+                    child: Column(children: [
+                      TopBar(title: Module.write.zh, onHome: () => context.go('/'), station: st, onSpeak: () => speak(ref, _symbolLine(_sym))),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6, bottom: 4),
+                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          for (final s in WriteStep.values) _StepChip(step: s, on: s == _step, onTap: () => _go(s)),
+                        ]),
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(22, 6, 22, 6),
+                          child: Center(
+                            child: AspectRatio(
+                              aspectRatio: .92,
                               child: Container(
-                                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: Toy.rim(st.color).withValues(alpha: .6), width: 2.5)),
-                                child: LayoutBuilder(builder: (context, box) {
-                                  _page = box.biggest;
-                                  return Listener(
-                                    behavior: HitTestBehavior.opaque,
-                                    onPointerDown: _down,
-                                    onPointerMove: _move,
-                                    onPointerUp: _up,
-                                    onPointerCancel: _up,
-                                    child: ValueListenableBuilder<double>(
-                                      valueListenable: _clock,
-                                      builder: (context, t, _) => CustomPaint(
-                                        key: const ValueKey('page'),
-                                        size: box.biggest,
-                                        painter: WritePainter(
-                                          strokes: _strokes,
-                                          step: _step,
-                                          t: t,
-                                          watched: _watched,
-                                          tapped: _tapped,
-                                          tracers: _tracers,
-                                          current: _current,
-                                          leftHanded: left,
+                                decoration: toyBox(st.color, radius: 34),
+                                padding: const EdgeInsets.fromLTRB(16, 16, 16, 22),
+                                child: Container(
+                                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: Toy.rim(st.color).withValues(alpha: .6), width: 2.5)),
+                                  child: LayoutBuilder(builder: (context, box) {
+                                    _page = box.biggest;
+                                    return Listener(
+                                      behavior: HitTestBehavior.opaque,
+                                      onPointerDown: _down,
+                                      onPointerMove: _move,
+                                      onPointerUp: _up,
+                                      onPointerCancel: _up,
+                                      child: ValueListenableBuilder<double>(
+                                        valueListenable: _clock,
+                                        builder: (context, t, _) => CustomPaint(
+                                          key: const ValueKey('page'),
+                                          size: box.biggest,
+                                          painter: WritePainter(
+                                            strokes: _strokes,
+                                            step: _step,
+                                            t: t,
+                                            watched: _watched,
+                                            tapped: _tapped,
+                                            tracers: _tracers,
+                                            current: _current,
+                                            leftHanded: left,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  );
-                                }),
+                                    );
+                                  }),
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Row(children: [
-                        Expanded(child: DriverSays(text: _say ?? Strings.watch(_sym), size: 62, right: false, onTap: () => speak(ref, _say ?? Strings.watch(_sym)))),
-                        if (_step == WriteStep.watch) RoundButton(label: Strings.watchAgain, icon: Icons.replay_rounded, color: Toy.blue, onTap: () => _go(WriteStep.watch)),
-                      ]),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(Strings.strokeNo(_step == WriteStep.trace ? (_current + 1).clamp(1, _strokes.length) : _strokes.length, _strokes.length),
-                          style: const TextStyle(fontSize: 14, color: Toy.inkSoft)),
-                    ),
-                    StationRow(syms: _row, station: _station, picked: _sym, onPick: _pick, done: (s) => g.of(s).traced, width: 58),
-                    const SizedBox(height: 6),
-                  ]),
-                ),
-              ),
-              Positioned.fill(child: Confetti(trigger: _party)),
-              if (_done)
-                Positioned.fill(
-                  child: DonePanel(
-                    title: Strings.writeDone,
-                    actions: doneActions(context, ref, next: Module.rhyme, again: () {
-                      setState(() => _done = false);
-                      _go(WriteStep.watch, first: true);
-                    }),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(children: [
+                          Expanded(child: DriverSays(text: _say ?? Strings.watch(_sym), size: 62, right: false, onTap: () => speak(ref, _say ?? Strings.watch(_sym)))),
+                          if (_step == WriteStep.watch) RoundButton(label: Strings.watchAgain, icon: Icons.replay_rounded, color: Toy.blue, onTap: () => _go(WriteStep.watch)),
+                        ]),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(Strings.strokeNo(_step == WriteStep.trace ? (_current + 1).clamp(1, _strokes.length) : _strokes.length, _strokes.length),
+                            style: const TextStyle(fontSize: 14, color: Toy.inkSoft)),
+                      ),
+                      StationRow(syms: _row, station: _station, picked: _sym, onPick: _pick, done: (s) => g.of(s).traced, width: 58),
+                      const SizedBox(height: 6),
+                    ]),
                   ),
                 ),
-            ]),
+                Positioned.fill(child: Confetti(trigger: _party)),
+                if (_done)
+                  Positioned.fill(
+                    child: DonePanel(
+                      title: Strings.writeDone,
+                      actions: doneActions(context, ref, next: Module.rhyme, again: () {
+                        setState(() => _done = false);
+                        _go(WriteStep.watch, first: true);
+                      }),
+                    ),
+                  ),
+              ]),
+            ),
           ),
         ),
       ),

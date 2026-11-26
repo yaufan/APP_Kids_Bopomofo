@@ -128,123 +128,126 @@ class _ListenScreenState extends ConsumerState<ListenScreen> with HushOnLeave {
     final st = _b.stations[_station];
     final q = _q;
     final order = ref.watch(gameProvider.select((g) => g.settings.order));
-    return WithMusic(
-      music: Music.station,
-      child: Scaffold(
-        body: ToyBg(
-          child: SafeArea(
-            child: Stack(children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 620),
-                  child: Column(children: [
-                    TopBar(title: Module.listen.zh, onHome: () => context.go('/'), station: st, onSpeak: () => speak(ref, _prompt(q))),
-                    Expanded(
-                      flex: 5,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
-                        child: Container(
-                          decoration: toyBox(Toy.paper, radius: 30),
-                          padding: const EdgeInsets.all(14),
-                          child: LayoutBuilder(builder: (context, box) {
-                            final pic = math.min(box.maxHeight * .72, box.maxWidth * .48);
-                            return Row(children: [
-                              Expanded(
-                                child: Semantics(
-                                  container: true,
-                                  button: true,
-                                  label: Strings.again,
-                                  excludeSemantics: true,
-                                  onTap: () => speak(ref, _prompt(q)),
-                                  child: Pressable(
+    return SystemBack(
+      onBack: () => context.go('/'),
+      child: WithMusic(
+        music: Music.station,
+        child: Scaffold(
+          body: ToyBg(
+            child: SafeArea(
+              child: Stack(children: [
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 620),
+                    child: Column(children: [
+                      TopBar(title: Module.listen.zh, onHome: () => context.go('/'), station: st, onSpeak: () => speak(ref, _prompt(q))),
+                      Expanded(
+                        flex: 5,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
+                          child: Container(
+                            decoration: toyBox(Toy.paper, radius: 30),
+                            padding: const EdgeInsets.all(14),
+                            child: LayoutBuilder(builder: (context, box) {
+                              final pic = math.min(box.maxHeight * .72, box.maxWidth * .48);
+                              return Row(children: [
+                                Expanded(
+                                  child: Semantics(
+                                    container: true,
+                                    button: true,
+                                    label: Strings.again,
+                                    excludeSemantics: true,
                                     onTap: () => speak(ref, _prompt(q)),
-                                    sound: null,
-                                    child: Bob(amount: 3, period: 1600, child: SizedBox(height: pic * .7, child: const Art('icons/speaker'))),
+                                    child: Pressable(
+                                      onTap: () => speak(ref, _prompt(q)),
+                                      sound: null,
+                                      child: Bob(amount: 3, period: 1600, child: SizedBox(height: pic * .7, child: const Art('icons/speaker'))),
+                                    ),
                                   ),
                                 ),
-                              ),
-                              Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                Bubble(text: q.tail ? '${q.word.zh}（${spell(q.word.keySyllable.$2)}）' : q.word.zh, size: 22),
-                                const SizedBox(height: 6),
-                                Hop(trigger: _hop, height: 30, child: WordPicture(q.word, size: pic * .82)),
-                              ]),
-                            ]);
-                          }),
+                                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                  Bubble(text: q.tail ? '${q.word.zh}（${spell(q.word.keySyllable.$2)}）' : q.word.zh, size: 22),
+                                  const SizedBox(height: 6),
+                                  Hop(trigger: _hop, height: 30, child: WordPicture(q.word, size: pic * .82)),
+                                ]),
+                              ]);
+                            }),
+                          ),
                         ),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(q.tail ? '${q.word.zh}的尾巴是哪一節車廂？' : '${q.word.zh}的開頭是哪一節車廂？',
-                          textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: Toy.ink)),
-                    ),
-                    Expanded(
-                      flex: 4,
-                      child: LayoutBuilder(builder: (context, box) {
-                        final n = q.options.length;
-                        final cw = math.min((box.maxWidth - 40) / n - 8, 150.0);
-                        return TrainClock(
-                          period: 1400,
-                          builder: (context, t) => Align(
-                            alignment: Alignment.center,
-                            child: OnTrack(
-                              track: 18,
-                              child: Row(key: ValueKey('q$_i'), mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                                for (final s in q.options)
-                                  AnimatedSlide(
-                                    duration: const Duration(milliseconds: 1500),
-                                    curve: Curves.easeIn,
-                                    offset: Offset(_gone == s ? 4 : 0, 0),
-                                    child: Semantics(
-                                      key: ValueKey('option-$s'),
-                                      container: true,
-                                      button: true,
-                                      label: s,
-                                      excludeSemantics: true,
-                                      onTap: () => _tap(s),
-                                      child: Pressable(
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(q.tail ? '${q.word.zh}的尾巴是哪一節車廂？' : '${q.word.zh}的開頭是哪一節車廂？',
+                            textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: Toy.ink)),
+                      ),
+                      Expanded(
+                        flex: 4,
+                        child: LayoutBuilder(builder: (context, box) {
+                          final n = q.options.length;
+                          final cw = math.min((box.maxWidth - 40) / n - 8, 150.0);
+                          return TrainClock(
+                            period: 1400,
+                            builder: (context, t) => Align(
+                              alignment: Alignment.center,
+                              child: OnTrack(
+                                track: 18,
+                                child: Row(key: ValueKey('q$_i'), mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                                  for (final s in q.options)
+                                    AnimatedSlide(
+                                      duration: const Duration(milliseconds: 1500),
+                                      curve: Curves.easeIn,
+                                      offset: Offset(_gone == s ? 4 : 0, 0),
+                                      child: Semantics(
+                                        key: ValueKey('option-$s'),
+                                        container: true,
+                                        button: true,
+                                        label: s,
+                                        excludeSemantics: true,
                                         onTap: () => _tap(s),
-                                        sound: null,
-                                        child: Wiggle(
-                                          trigger: _shake[s] ?? 0,
-                                          amount: .14,
-                                          child: Stack(clipBehavior: Clip.none, children: [
-                                            Carriage(station: _b.stationOf(s, order), sym: s, width: cw, spin: _gone == s ? t * 3 : 0),
-                                            if (_gone == s) Positioned(left: cw * .3, top: -cw * .45, width: cw * .4, height: cw * .4, child: WordPicture(q.word, size: cw * .4)),
-                                          ]),
+                                        child: Pressable(
+                                          onTap: () => _tap(s),
+                                          sound: null,
+                                          child: Wiggle(
+                                            trigger: _shake[s] ?? 0,
+                                            amount: .14,
+                                            child: Stack(clipBehavior: Clip.none, children: [
+                                              Carriage(station: _b.stationOf(s, order), sym: s, width: cw, spin: _gone == s ? t * 3 : 0),
+                                              if (_gone == s) Positioned(left: cw * .3, top: -cw * .45, width: cw * .4, height: cw * .4, child: WordPicture(q.word, size: cw * .4)),
+                                            ]),
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                              ]),
+                                ]),
+                              ),
                             ),
-                          ),
-                        );
-                      }),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        for (var k = 0; k < _qs.length; k++)
-                          Container(
-                            width: 16,
-                            height: 16,
-                            margin: const EdgeInsets.all(3),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: k < _i || (k == _i && _gone != null) ? Toy.green : (k == _i ? Toy.yellow : Colors.white),
-                              border: Border.all(color: Toy.line, width: 2),
+                          );
+                        }),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          for (var k = 0; k < _qs.length; k++)
+                            Container(
+                              width: 16,
+                              height: 16,
+                              margin: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: k < _i || (k == _i && _gone != null) ? Toy.green : (k == _i ? Toy.yellow : Colors.white),
+                                border: Border.all(color: Toy.line, width: 2),
+                              ),
                             ),
-                          ),
-                      ]),
-                    ),
-                    Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(Strings.questionNo(_i + 1, _qs.length), style: const TextStyle(fontSize: 14, color: Toy.inkSoft))),
-                  ]),
+                        ]),
+                      ),
+                      Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(Strings.questionNo(_i + 1, _qs.length), style: const TextStyle(fontSize: 14, color: Toy.inkSoft))),
+                    ]),
+                  ),
                 ),
-              ),
-              Positioned.fill(child: Confetti(trigger: _party)),
-              if (_done) Positioned.fill(child: DonePanel(title: Strings.listenDone, actions: doneActions(context, ref, next: Module.write, again: _restart))),
-            ]),
+                Positioned.fill(child: Confetti(trigger: _party)),
+                if (_done) Positioned.fill(child: DonePanel(title: Strings.listenDone, actions: doneActions(context, ref, next: Module.write, again: _restart))),
+              ]),
+            ),
           ),
         ),
       ),
