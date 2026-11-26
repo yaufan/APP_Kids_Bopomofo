@@ -378,18 +378,97 @@ void main() {
   });
 
   group('resting', () {
-    test('an hour of rest; a clock moved back does not lock the app', () {
+    test('an hour of rest; a clock moved back does not end it', () {
       final now = DateTime(2026, 11, 15, 10);
       final g = const Game().rest(now);
       expect(g.resting(now.add(const Duration(minutes: 30))), isTrue);
       expect(g.resting(now.add(const Duration(minutes: 61))), isFalse);
-      expect(g.resting(now.subtract(const Duration(minutes: 5))), isFalse, reason: 'the clock was moved back');
+      expect(g.resting(now.subtract(const Duration(minutes: 5))), isTrue, reason: 'the clock was moved back: still resting');
       expect(g.playOn().resting(now), isFalse);
+    });
+
+    test('the rest ends the sitting, and so does playing on', () {
+      final now = DateTime(2026, 11, 15, 10);
+      final playing = const Game().copyWith(sitting: Sitting(const Duration(minutes: 3), now));
+      expect(playing.rest(now).sitting, isNull);
+      expect(playing.playOn().sitting, isNull);
     });
 
     test('the play time choices', () {
       expect(Settings.minuteChoices, [5, 10, 15, 20, 30]);
       expect(const Settings().minutes, 15);
+    });
+  });
+
+  group('the sitting, closed and opened again', () {
+    final seen = DateTime(2026, 11, 15, 10);
+    const used = Duration(minutes: 9);
+    final s = Sitting(used, seen);
+
+    test('within ten minutes it goes on, and the closed time does not count', () {
+      final now = seen.add(const Duration(minutes: 6));
+      expect(s.resume(now), now.subtract(used));
+    });
+
+    test('ten minutes or more is a new sitting', () {
+      expect(s.resume(seen.add(const Duration(minutes: 10))), isNull);
+      expect(s.resume(seen.add(const Duration(hours: 5))), isNull);
+    });
+
+    test('a clock moved back gives no extra time', () {
+      final now = seen.subtract(const Duration(hours: 3));
+      expect(s.resume(now), now.subtract(used));
+    });
+
+    test('it is kept in the save file', () {
+      final back = Game.fromJson(MemoryStore().roundTrip(const Game().copyWith(sitting: s).toJson()), b);
+      expect(back.sitting!.used, used);
+      expect(back.sitting!.seen, seen);
+      expect(Game.fromJson({'sitting': {'used': -5, 'seen': 'never'}}, b).sitting, isNull);
+    });
+  });
+
+  group('the parent gate\'s lock', () {
+    final t = DateTime(2026, 11, 15, 10);
+
+    GateLock wrong(GateLock l, int n, DateTime at) {
+      for (var i = 0; i < n; i++) {
+        l = l.wrong(at);
+      }
+      return l;
+    }
+
+    test('three wrong answers lock it for a minute, then five, then fifteen', () {
+      var l = wrong(const GateLock(), 2, t);
+      expect(l.left(t), Duration.zero, reason: 'two wrong answers: still open');
+      l = l.wrong(t);
+      expect(l.left(t), const Duration(minutes: 1));
+      final t2 = t.add(const Duration(minutes: 1));
+      expect(l.left(t2), Duration.zero);
+      l = wrong(l, 3, t2);
+      expect(l.left(t2), const Duration(minutes: 5));
+      final t3 = t2.add(const Duration(minutes: 5));
+      l = wrong(l, 3, t3);
+      expect(l.left(t3), const Duration(minutes: 15));
+      final t4 = t3.add(const Duration(minutes: 15));
+      l = wrong(l, 3, t4);
+      expect(l.left(t4), const Duration(minutes: 15), reason: 'never longer than fifteen minutes');
+    });
+
+    test('a clock moved back never makes a lock that does not end', () {
+      final l = wrong(const GateLock(), 3, t);
+      final back = t.subtract(const Duration(days: 2));
+      expect(l.left(back), const Duration(minutes: 1));
+      expect(l.at(back).left(back.add(const Duration(minutes: 1))), Duration.zero);
+      expect(identical(l.at(t), l), isTrue, reason: 'nothing to change');
+    });
+
+    test('it is kept in the save file', () {
+      final back = Game.fromJson(MemoryStore().roundTrip(const Game().copyWith(gate: wrong(const GateLock(), 4, t)).toJson()), b);
+      expect(back.gate.locks, 1);
+      expect(back.gate.misses, 1);
+      expect(back.gate.left(t), const Duration(minutes: 1));
+      expect(Game.fromJson({'gate': 'open'}, b).gate.locks, 0);
     });
   });
 }

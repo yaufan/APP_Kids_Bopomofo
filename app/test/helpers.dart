@@ -34,12 +34,17 @@ class TestApp {
   Game get game => container.read(gameProvider);
   void change(Game Function(Game g) f) => container.read(gameProvider.notifier).change(f);
 
-  static Future<TestApp> start(WidgetTester tester, {Game game = const Game(driver: Driver.bear), Size size = const Size(1080, 2340), double ratio = 2.75, String at = '/', int seed = 1}) async {
+  static Future<TestApp> start(WidgetTester tester, {Game game = const Game(driver: Driver.bear), Size size = const Size(1080, 2340), double ratio = 2.75, String at = '/', int seed = 1, DateTime? now, EdgeInsets bars = EdgeInsets.zero}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = ratio;
+    if (bars != EdgeInsets.zero) {
+      tester.view.padding = FakeViewPadding(left: bars.left * ratio, top: bars.top * ratio, right: bars.right * ratio, bottom: bars.bottom * ratio);
+      tester.view.viewPadding = tester.view.padding;
+    }
     addTearDown(tester.view.reset);
     final store = MemoryStore();
     final app = TestApp(tester, store, RecordingSounds(), RecordingVoice());
+    if (now != null) app.now = now;
     await tester.pumpWidget(RepaintBoundary(
       key: shotKey,
       child: ProviderScope(
@@ -85,6 +90,32 @@ class TestApp {
       await settle(200);
     }
     await tapLabel(label, ms: ms);
+  }
+
+  /// The app goes to the background; [away] later (by the clock) it comes back.
+  Future<void> background(Duration away) async {
+    for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await settle(2600);
+    now = now.add(away);
+    await settle(2600);
+    for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await settle(1200);
+  }
+
+  /// Answers the parent gate on screen (rightly or not).
+  Future<void> answerGate({bool right = true}) async {
+    final parts = (find.textContaining('加').evaluate().first.widget as Text).data!.split(' ');
+    const digits = {'三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9};
+    final sum = digits[parts[0]]! + digits[parts[2]]!;
+    for (final d in '${right ? sum : (sum < 10 ? sum - 1 : sum + 1)}'.split('')) {
+      await tester.tap(find.byKey(ValueKey('gate-key-$d')));
+      await settle(100);
+    }
+    await settle(500);
   }
 
   Future<void> end() async {

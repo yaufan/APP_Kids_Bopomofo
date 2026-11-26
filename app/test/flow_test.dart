@@ -229,6 +229,21 @@ void main() {
       await shot('25_rest');
       expect(app.game.log(app.now).seconds, greaterThan(0));
 
+      // A card not found yet: 找到了 is on the rest, and the sticker goes on without playing on.
+      expect(find.byKey(const ValueKey('rest-found')), findsNothing, reason: 'today\'s card is found already');
+      app.change((g) => g.copyWith(task: HomeTask(task.day, task.sym)));
+      await app.settle(600);
+      await shot('26_rest_found');
+      await tester.tap(find.byKey(const ValueKey('rest-found')));
+      await app.settle(1200);
+      expect(app.location, '/find');
+      final again = book.words[book.symbols[task.sym]!.hints[1]]!;
+      await tester.tap(find.byKey(ValueKey('word-${again.id}')).last);
+      await app.settle(4200);
+      expect(app.location, '/rest');
+      expect(app.game.task!.found, again.id);
+      expect(find.byKey(const ValueKey('rest-found')), findsNothing);
+
       // Never a symbol for the voice.
       expect(app.voice.said.where(hasZhuyin), isEmpty);
       await app.end();
