@@ -119,49 +119,52 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
     final station = b.stations[playing];
     final small = g.settings.level == Level.small;
     final taskReady = g.settings.full && !g.taskGiven(now) && g.log(now).modules.isNotEmpty;
-    return WithMusic(
-      music: Music.station,
-      child: Scaffold(
-        body: ToyBg(
-          hills: false,
-          child: SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 620),
-                child: LayoutBuilder(builder: (context, box) {
-                  final mapH = (box.maxHeight * .36).clamp(220.0, 420.0);
-                  final btn = math.min((box.maxWidth - 32 - 24) / 3, 150.0);
-                  return Column(children: [
-                    _bar(),
-                    Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: SizedBox(height: mapH, child: _map(g, b, playing, station, mapH))),
-                    const SizedBox(height: 8),
-                    SizedBox(height: 112, child: _train(g, b, playing)),
-                    const Spacer(),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 12, children: [
-                        _button(g, b, playing, Module.see, Toy.blue, 'see', btn),
-                        _button(g, b, playing, Module.listen, Toy.orange, 'listen', btn),
-                        if (!small) _spell(btn),
-                        _button(g, b, playing, Module.write, Toy.green, 'write', btn),
-                        _button(g, b, playing, Module.rhyme, Toy.pink, 'rhyme', btn),
-                        _button(g, b, playing, Module.find, Toy.yellow, 'find', btn, glow: taskReady),
-                      ]),
-                    ),
-                    const Spacer(),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 12, 10),
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: DriverSays(
-                          text: taskReady ? Strings.taskReady : Strings.whatToPlay,
-                          size: 74,
-                          onTap: () => taskReady ? context.go('/find') : speak(ref, Strings.hello(station.name)),
+    return SystemBack(
+      onBack: null,
+      child: WithMusic(
+        music: Music.station,
+        child: Scaffold(
+          body: ToyBg(
+            hills: false,
+            child: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 620),
+                  child: LayoutBuilder(builder: (context, box) {
+                    final fit = StationFit.of(box.biggest);
+                    final mapH = fit.map, btn = fit.button;
+                    return Column(children: [
+                      _bar(),
+                      Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: SizedBox(height: mapH, child: _map(g, b, playing, station, mapH))),
+                      const SizedBox(height: 8),
+                      SizedBox(height: StationFit.trainHeight * fit.train, child: _train(g, b, playing, fit.train)),
+                      const Spacer(),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 12, children: [
+                          _button(g, b, playing, Module.see, Toy.blue, 'see', btn),
+                          _button(g, b, playing, Module.listen, Toy.orange, 'listen', btn),
+                          if (!small) _spell(btn),
+                          _button(g, b, playing, Module.write, Toy.green, 'write', btn),
+                          _button(g, b, playing, Module.rhyme, Toy.pink, 'rhyme', btn),
+                          _button(g, b, playing, Module.find, Toy.yellow, 'find', btn, glow: taskReady),
+                        ]),
+                      ),
+                      const Spacer(),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 12, 10),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: DriverSays(
+                            text: taskReady ? Strings.taskReady : Strings.whatToPlay,
+                            size: fit.driver,
+                            onTap: () => taskReady ? context.go('/find') : speak(ref, Strings.hello(station.name)),
+                          ),
                         ),
                       ),
-                    ),
-                  ]);
-                }),
+                    ]);
+                  }),
+                ),
               ),
             ),
           ),
@@ -201,6 +204,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
     final mapW = (h - 12) * mapAspect;
     final row = g.row(b, playing);
     final seen = b.all(g.settings.order).where((s) => g.of(s).seen).length;
+    // A short map (a small phone): the words a little smaller.
+    final tight = h < 190;
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Toy.sea1, Toy.sea2]),
@@ -211,15 +216,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
       child: Row(children: [
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 4, 12),
+            padding: EdgeInsets.fromLTRB(16, tight ? 10 : 14, 4, tight ? 10 : 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(Strings.stationNo(playing), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+              Text(Strings.stationNo(playing), style: TextStyle(fontSize: tight ? 14 : 16, fontWeight: FontWeight.w700, color: Colors.white)),
               const SizedBox(height: 2),
               FittedBox(
                 child: Text(station.name,
-                    style: TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: Colors.white, shadows: [Shadow(color: Toy.ink.withValues(alpha: .45), offset: const Offset(0, 2.5))])),
+                    style: TextStyle(fontSize: tight ? 30 : 40, fontWeight: FontWeight.w700, color: Colors.white, shadows: [Shadow(color: Toy.ink.withValues(alpha: .45), offset: const Offset(0, 2.5))])),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: tight ? 5 : 8),
               Wrap(spacing: 4, runSpacing: 4, children: [
                 for (final s in row)
                   Container(
@@ -305,7 +310,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
       final u = f - k;
       at = (path[k].$1 + (path[k + 1].$1 - path[k].$1) * u, path[k].$2 + (path[k + 1].$2 - path[k].$2) * u);
     }
-    const tw = 46.0;
+    // Smaller on a small map, so it does not hide the first stations.
+    final tw = (h * .17).clamp(32.0, 46.0);
     return Positioned(
       left: at.$1 * w - tw * .55,
       top: at.$2 * h - tw * .95,
@@ -315,16 +321,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
     );
   }
 
-  Widget _train(Game g, Bopomofo b, int playing) {
+  /// The child's train, [k] times its full size (smaller on a short phone).
+  Widget _train(Game g, Bopomofo b, int playing, double k) {
     final order = g.settings.order;
     final row = g.row(b, playing);
     final others = [for (final s in b.all(order)) if (g.of(s).seen && !row.contains(s)) s];
     final cars = [for (final s in row) (s, !g.of(s).seen), for (final s in others) (s, false)];
-    const cw = 92.0;
+    final cw = 92.0 * k;
     return TrainClock(
       period: 2600,
       builder: (context, t) => OnTrack(
-        track: 16,
+        track: 16 * k,
         child: ListView(
           scrollDirection: Axis.horizontal,
           reverse: true,
@@ -340,12 +347,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
               child: Pressable(
                 onTap: _loco,
                 sound: null,
-                child: Hop(trigger: _toot, height: 10, child: Locomotive(width: 140, t: t, stickers: g.stickers)),
+                child: Hop(trigger: _toot, height: 10, child: Locomotive(width: 140 * k, t: t, stickers: g.stickers)),
               ),
             ),
             for (final (s, ghost) in cars)
               Padding(
-                padding: const EdgeInsets.only(right: 2, top: 22),
+                padding: EdgeInsets.only(right: 2, top: 22 * k),
                 child: Semantics(
                   key: ValueKey('car-$s'),
                   container: true,
@@ -447,4 +454,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
           ),
         ),
       );
+}
+
+/// How big the station's parts are on a screen of [size] (the space inside
+/// the safe area): on a short phone (360×640, with the buttons at the
+/// bottom) the train and the driver are a little smaller and the map gives
+/// way first, so the buttons stay big and nothing is cut off.
+class StationFit {
+  const StationFit({required this.map, required this.button, required this.train, required this.driver});
+
+  /// The map's height, a module button's width, the train's size (1 is
+  /// full) and the driver's.
+  final double map, button, train, driver;
+
+  static const barHeight = 58.0, trainHeight = 112.0, gap = 8.0, spacers = 16.0;
+  static const minMap = 150.0, shortScreen = 700.0;
+
+  factory StationFit.of(Size size) {
+    final h = size.height;
+    final short = h < shortScreen;
+    final train = short ? .8 : 1.0;
+    final driver = short ? 56.0 : 74.0;
+    double buttons(double b) => 2 * b * .96 + 12;
+    final wide = math.min((size.width - 32 - 24) / 3, 150.0);
+    // What is left for the map and the two rows of buttons.
+    final left = h - barHeight - gap - trainHeight * train - (driver + 10) - spacers;
+    final map = (left - buttons(wide)).clamp(minMap, (h * .36).clamp(220.0, 420.0));
+    final button = math.max(56.0, math.min(wide, (left - map - 12) / (2 * .96)));
+    return StationFit(map: map, button: button, train: train, driver: driver);
+  }
 }
