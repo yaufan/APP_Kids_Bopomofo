@@ -60,12 +60,20 @@
 
 ## 程式在哪裡
 - `design/bopomofo.py`：37 個符號（兩種順序的七站、聲母韻母、例詞、大火車的形狀小故事、家裡找找的提示）、92 個有圖的詞（不標聲調的注音、在家找得到嗎）、每個符號的筆順，寫成 `app/assets/bopomofo.json`；`preview` 把筆順疊在字型上畫出來。說明和**還沒對照教育部手冊確認的筆順**在 `docs/bopomofo.md`。
-- `app/lib/core/`：`book.dart`（讀 json：符號、詞的開頭和尾巴、押韻、很像的音）、`voice.dart`（**同音國字表**，`speakable()` 把符號換成國字，語音永遠拿不到符號）、`lines.dart`（「ㄅ，爸爸。」「ㄠ，貓，ㄇ、ㄠ，貓。」）、`quiz.dart`（聽聽找找和押韻接龍的出題規則）、`game.dart`（設定、每個符號的進度、哪一站走完、今天的任務、休息）、`writing.dart`（字母寵物的描字引擎，小路寬 20）、存檔、聲音、providers。
-- `app/lib/app/`：router 和休息時間（`app.dart`）、火車（`train.dart`：車廂、火車頭、轉的輪子和煙）、共用元件（`widgets.dart`）、文字（`strings.dart`）、`map_layout.dart`（`design/art/mapart.py` 產生的車站位置）。
-- `app/lib/features/`：選司機（`driver`）、火車站和地圖（`home`）、認符號（`see`）、聽聽找找（`listen`）、寫寫看（`write`）、押韻接龍（`rhyme`）、家裡找找（`find`）、休息（`rest`）、家長關卡和家長模式（`parent`）；`common.dart` 是每輪結束的按鈕和下面那排小車廂。
+- `app/lib/core/`：`book.dart`（讀 json：符號、詞的開頭和尾巴、押韻、很像的音）、`voice.dart`（**同音國字表**，`speakable()` 把符號換成國字，語音永遠拿不到符號；只念最新的一句、背景不念）、`lines.dart`（「ㄅ，爸爸。」「ㄠ，貓，ㄇ、ㄠ，貓。」）、`quiz.dart`（聽聽找找和押韻接龍的出題規則）、`game.dart`（設定、每個符號的進度、哪一站走完、今天的任務、休息、`Sitting` 這次玩了多久、`GateLock` 家長關卡連錯的鎖 1／5／15 分鐘）、`writing.dart`（字母寵物的描字引擎，小路寬 20）、存檔、聲音、providers。
+- `app/lib/app/`：router 和休息時間（`app.dart`：`RestGuard` 家長關卡、家長模式、家裡找找和背景的時間不算玩的時間，在背景不檢查；玩到哪裡存成 `Sitting`，關掉 10 分鐘內再打開接著算；手機時間往回調不多玩、不提早結束休息；休息時只能去家裡找找；切到背景時關掉家長模式）、火車（`train.dart`：車廂、火車頭、轉的輪子和煙）、共用元件（`widgets.dart`：`SystemBack` 手機的返回鍵、`IdleClose` 家長模式 5 分鐘沒碰就關、`HushOnLeave`、`Later`）、文字（`strings.dart`）、`map_layout.dart`（`design/art/mapart.py` 產生的車站位置）。
+- `app/lib/features/`：選司機（`driver`）、火車站和地圖（`home`：`StationFit` 依螢幕高度排地圖、火車和按鈕）、認符號（`see`）、聽聽找找（`listen`）、寫寫看（`write`）、押韻接龍（`rhyme`）、家裡找找（`find`；`/find?found=1` 從休息的「找到了」直接選貼紙）、休息（`rest`）、家長關卡和家長模式（`parent`）；`common.dart` 是每輪結束的按鈕和下面那排小車廂。
 - 圖：`design/art/`（`kit.py` 軟膠公仔畫法、`train.py`、`mapart.py`、`words.py`、`ui.py`、`icon.py`；`build.py all` 產生和檢查，`fluttercheck` 用真的 flutter_svg 比對）；約定在 `docs/art.md`。聲音：`design/sounds/make_sounds.py`（README 有每個檔案）。
-- 測試：`rules_test`、`strokes_test`、`art_test`、`safety_test`、`version_test`、`screens_test`（玩的時間、換畫面時的語音、寫寫看快點、家裡找找過午夜）、`flow_test`（手機和平板走完全部玩法，截圖在 `app/build/screenshots/`）、`demo/demo_video_test.dart`（`--dart-define=DEMO=true`，再 `python3 tools/demo_audio.py`）。
+- 測試：`rules_test`、`strokes_test`、`art_test`、`safety_test`、`version_test`、`screens_test`（玩的時間、換畫面時的語音、寫寫看快點、家裡找找過午夜；0.1.2 的幾組：背景、關掉再打開、時間往回調、休息的找到了、返回鍵、家長模式自己關、家長關卡的鎖、語音）、`layout_test`（360×640 到平板，火車站都排得下，截圖在 `app/build/screenshots/small/`）、`flow_test`（手機和平板走完全部玩法，截圖在 `app/build/screenshots/`）、`demo/demo_video_test.dart`（`--dart-define=DEMO=true`，再 `python3 tools/demo_audio.py`）。
 
-## 目前的狀態（2026-11-15）
-- 0.1.1 已發布（2026-11-15）：Releases 有三個 APK，App 和 Release 都成功（0.1.0 同一天發布；第一次 Secrets 密碼貼錯，重貼後才成功）。修的問題：家長模式的時間和背景的時間不算玩的時間、離開畫面停止念題目、念慢一點時等念完才換下一題、寫寫看多點一下不出錯、家裡找找過午夜、跳站跳回來、關掉的站不出題、免費版至少留一站。內容在 `CHANGELOG.md`；新的測試在 `test/screens_test.dart`。
-- 還沒在真手機上試：**第一件事是用家長模式的「語音試聽」把 37 個同音字聽一遍**（ㄥ 先用「鞥」），念不好的換字（`app/lib/core/voice.dart`）；聲音也還沒用耳朵聽過。筆順有 15 個還沒對照教育部手冊（`docs/bopomofo.md`）。
+## 目前的狀態（2026-11-26）
+- 0.1.1 已發布（2026-11-15）：Releases 有三個 APK，App 和 Release 都成功（0.1.0 同一天發布；第一次 Secrets 密碼貼錯，重貼後才成功）。
+- **0.1.2 做好了、還沒發布**（在 `claude/relaxed-albattani-6mbwpz` 分支；推 `main` 要先問使用者）。本機分析、單元和畫面測試、手機和平板的完整流程都過了。修的問題：
+  - 玩的時間：背景的時間不算進這次可以玩的時間（0.1.1 只修了今天的統計）、在背景不會開始休息；關掉 10 分鐘內再打開接著算（存在存檔）；家長關卡上的時間不算；手機時間往回調不會提早結束休息；休息關掉 APP 也還在。
+  - 家裡找找的時間不算玩的時間；休息畫面有「找到了！」，可以貼貼紙。
+  - 火車站在 360×640 的小手機上排得下（以前大約多出 80～130 點，最下面的司機被切掉）。
+  - 手機的返回鍵不會關掉 APP；家長關卡和家長模式切到背景或 5 分鐘沒碰就回到火車站；家長關卡連錯的鎖 1／5／15 分鐘，存在存檔裡。
+  - 聲音用媒體音量、不搶聲音（震動和靜音也聽得到）；音樂開和停照順序。Android 11 以上找得到手機的語音；語音一開始連著兩句不會互相打斷、背景不念、只念最新的一句。
+  - 不備份、不搬到新手機；打包時多檢查相機、麥克風、聯絡人、照片的權限。
+- 還沒修的小問題：時間到時正在玩的那一輪直接被中斷（兄弟 APP 讓那一輪先玩完）。
+- 還沒在真手機上試：**第一件事是用家長模式的「語音試聽」把 37 個同音字聽一遍**（ㄥ 先用「鞥」），念不好的換字（`app/lib/core/voice.dart`）；聲音也還沒用耳朵聽過（靜音和震動模式下也要聽）。筆順有 15 個還沒對照教育部手冊（`docs/bopomofo.md`）。小手機上的火車站要用真的 360×640 手機看一次。
