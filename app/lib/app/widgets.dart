@@ -101,6 +101,65 @@ class Later {
   }
 }
 
+/// The phone's back key or back gesture does what the screen's own back
+/// button does ([onBack]), or nothing at all ([onBack] null): it never
+/// closes the app (which would start the play time over).
+class SystemBack extends StatelessWidget {
+  const SystemBack({super.key, required this.onBack, required this.child});
+
+  final VoidCallback? onBack;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) onBack?.call();
+        },
+        child: child,
+      );
+}
+
+/// Parent mode closes by itself ([onIdle]) after five minutes without a
+/// touch, so a phone left there does not stay open for a child.
+class IdleClose extends StatefulWidget {
+  const IdleClose({super.key, required this.onIdle, required this.child});
+
+  static const after = Duration(minutes: 5);
+
+  final VoidCallback onIdle;
+  final Widget child;
+
+  @override
+  State<IdleClose> createState() => _IdleCloseState();
+}
+
+class _IdleCloseState extends State<IdleClose> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _touched();
+  }
+
+  void _touched() {
+    _timer?.cancel();
+    _timer = Timer(IdleClose.after, () {
+      if (mounted) widget.onIdle();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(behavior: HitTestBehavior.translucent, onPointerDown: (_) => _touched(), child: widget.child);
+}
+
 void sfx(WidgetRef ref, String name) => ref.read(soundsProvider).play(name);
 
 /// Shrinks a little while pressed and fires when the finger lifts on it

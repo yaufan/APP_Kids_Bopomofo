@@ -100,7 +100,7 @@ abstract final class Strings {
   static String gateQuestion(String a, String b) => '$a 加 $b 等於多少？';
   static const gateRules = '答錯三次要等一分鐘。';
   static const wrongAnswer = '不對喔，換一題。';
-  static String gateWait(int s) => '請等 $s 秒再試';
+  static String gateWait(Duration d) => d > const Duration(minutes: 1) ? '請等 ${(d.inSeconds / 60).ceil()} 分鐘再試' : '請等 ${(d.inMilliseconds / 1000).ceil()} 秒再試';
   static const backspace = '刪掉';
   static const cancel = '取消';
 

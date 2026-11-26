@@ -2,10 +2,13 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../app/widgets.dart';
+import '../../core/game.dart';
+import '../../core/providers.dart';
 
 /// A question a grown-up answers easily but a 4 to 6 year old cannot read:
 /// the numbers are written out in Chinese characters (as in the sibling apps).
@@ -54,48 +57,87 @@ abstract final class ParentPass {
 }
 
 /// Full screen, so a child cannot tap past it. Three wrong answers in a row
-/// and it waits a minute.
-class ParentGatePage extends StatefulWidget {
+/// lock it for a minute, then five, then fifteen ([GateLock], kept in the
+/// save file). It closes by itself when the app goes to the background or
+/// after five minutes without a touch.
+class ParentGatePage extends ConsumerStatefulWidget {
   const ParentGatePage({super.key, this.random});
 
   final math.Random? random;
 
-  static const maxMisses = 3;
-  static const lockout = Duration(minutes: 1);
+  static const idle = Duration(minutes: 5);
 
-  static int _misses = 0;
-  static DateTime? _lockedUntil;
+  static var _showing = 0;
+
+  /// Whether a gate is on screen (its time is a grown-up's, not play time).
+  static bool get showing => _showing > 0;
 
   @override
-  State<ParentGatePage> createState() => _ParentGatePageState();
+  ConsumerState<ParentGatePage> createState() => _ParentGatePageState();
 }
 
-class _ParentGatePageState extends State<ParentGatePage> {
+class _ParentGatePageState extends ConsumerState<ParentGatePage> {
   late var _challenge = ParentGateChallenge.random(widget.random);
   var _typed = '';
   var _wrong = false;
-  Timer? _tick;
+  var _closed = false;
+
+  /// Whether the last build showed the lock (it is built again once more
+  /// when the lock is over).
+  var _shownLocked = false;
+  Timer? _tick, _idle;
+  late final AppLifecycleListener _life;
 
   @override
   void initState() {
     super.initState();
+    ParentGatePage._showing++;
+    _life = AppLifecycleListener(onHide: () => _close(false));
+    _touched();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_locked && mounted) setState(() {});
+      if (!mounted) return;
+      _settle();
+      if (_locked || _shownLocked) setState(() {});
     });
   }
 
   @override
   void dispose() {
+    ParentGatePage._showing--;
     _tick?.cancel();
+    _idle?.cancel();
+    _life.dispose();
     super.dispose();
   }
 
-  bool get _locked {
-    final until = ParentGatePage._lockedUntil;
-    return until != null && DateTime.now().isBefore(until);
+  DateTime get _now => ref.read(clockProvider)();
+
+  GameNotifier get _game => ref.read(gameProvider.notifier);
+
+  /// A clock moved back to before the lock began: the lock counts from now.
+  void _settle() {
+    final g = ref.read(gameProvider).gate, now = _now;
+    final at = g.at(now);
+    if (!identical(at, g)) _game.change((x) => x.copyWith(gate: at));
+  }
+
+  Duration get _left => ref.read(gameProvider).gate.left(_now);
+
+  bool get _locked => _left > Duration.zero;
+
+  void _touched() {
+    _idle?.cancel();
+    _idle = Timer(ParentGatePage.idle, () => _close(false));
+  }
+
+  void _close(bool ok) {
+    if (_closed || !mounted) return;
+    _closed = true;
+    Navigator.of(context).pop(ok);
   }
 
   void _key(String k) {
+    _settle();
     if (_locked) return;
     setState(() {
       _wrong = false;
@@ -108,25 +150,24 @@ class _ParentGatePageState extends State<ParentGatePage> {
     });
     if (_typed.length < '${_challenge.answer}'.length) return;
     if (_challenge.check(_typed)) {
-      ParentGatePage._misses = 0;
-      Navigator.of(context).pop(true);
+      _game.change((g) => g.copyWith(gate: const GateLock()));
+      _close(true);
       return;
     }
+    final now = _now;
+    _game.change((g) => g.copyWith(gate: g.gate.wrong(now)));
     setState(() {
       _wrong = true;
       _typed = '';
       _challenge = ParentGateChallenge.random(widget.random);
-      if (++ParentGatePage._misses >= ParentGatePage.maxMisses) {
-        ParentGatePage._misses = 0;
-        ParentGatePage._lockedUntil = DateTime.now().add(ParentGatePage.lockout);
-      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final locked = _locked;
-    final wait = locked ? ParentGatePage._lockedUntil!.difference(DateTime.now()).inSeconds + 1 : 0;
+    ref.watch(gameProvider.select((g) => g.gate));
+    final left = _left;
+    final locked = _shownLocked = left > Duration.zero;
     final need = '${_challenge.answer}'.length;
     Widget box(int i) => Container(
           width: 60,
@@ -152,58 +193,61 @@ class _ParentGatePageState extends State<ParentGatePage> {
             ),
           ),
         );
-    return Scaffold(
-      backgroundColor: Toy.parentBg,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: ListView(padding: const EdgeInsets.all(20), children: [
-              Row(children: [
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                    decoration: toyBox(Colors.white, radius: 22),
-                    child: const Text(Strings.callParent, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+    return Listener(
+      onPointerDown: (_) => _touched(),
+      child: Scaffold(
+        backgroundColor: Toy.parentBg,
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: ListView(padding: const EdgeInsets.all(20), children: [
+                Row(children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                      decoration: toyBox(Colors.white, radius: 22),
+                      child: const Text(Strings.callParent, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                RoundButton(label: Strings.cancel, icon: Icons.close_rounded, onTap: () => Navigator.of(context).pop(false)),
-              ]),
-              const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Row(children: [
-                    Icon(Icons.lock_outline_rounded, size: 18, color: Toy.inkSoft),
-                    SizedBox(width: 8),
-                    Text(Strings.parentGateTitle, style: TextStyle(fontSize: 15, color: Toy.inkSoft)),
-                  ]),
-                  const SizedBox(height: 10),
-                  Text(locked ? Strings.gateWait(wait) : _challenge.question, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 18),
-                  if (!locked) Row(children: [for (var i = 0; i < need; i++) box(i)]),
-                  const SizedBox(height: 14),
-                  Text(_wrong ? Strings.wrongAnswer : Strings.gateRules, style: TextStyle(fontSize: 14, color: _wrong ? const Color(0xFFD9655A) : Toy.inkSoft)),
+                  const SizedBox(width: 8),
+                  RoundButton(label: Strings.cancel, icon: Icons.close_rounded, onTap: () => _close(false)),
                 ]),
-              ),
-              const SizedBox(height: 22),
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.7,
-                children: [
-                  for (final k in ['1', '2', '3', '4', '5', '6', '7', '8', '9']) key(k),
-                  const SizedBox.shrink(),
-                  key('0'),
-                  key('⌫'),
-                ],
-              ),
-            ]),
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Row(children: [
+                      Icon(Icons.lock_outline_rounded, size: 18, color: Toy.inkSoft),
+                      SizedBox(width: 8),
+                      Text(Strings.parentGateTitle, style: TextStyle(fontSize: 15, color: Toy.inkSoft)),
+                    ]),
+                    const SizedBox(height: 10),
+                    Text(locked ? Strings.gateWait(left) : _challenge.question, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 18),
+                    if (!locked) Row(children: [for (var i = 0; i < need; i++) box(i)]),
+                    const SizedBox(height: 14),
+                    Text(_wrong ? Strings.wrongAnswer : Strings.gateRules, style: TextStyle(fontSize: 14, color: _wrong ? const Color(0xFFD9655A) : Toy.inkSoft)),
+                  ]),
+                ),
+                const SizedBox(height: 22),
+                GridView.count(
+                  crossAxisCount: 3,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 1.7,
+                  children: [
+                    for (final k in ['1', '2', '3', '4', '5', '6', '7', '8', '9']) key(k),
+                    const SizedBox.shrink(),
+                    key('0'),
+                    key('⌫'),
+                  ],
+                ),
+              ]),
+            ),
           ),
         ),
       ),

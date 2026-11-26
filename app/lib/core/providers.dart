@@ -40,22 +40,34 @@ class GameNotifier extends Notifier<Game> {
   void settings(Settings Function(Settings s) f) => change((g) => g.withSettings(f(g.settings)));
 }
 
-/// When this sitting started (reset when a parent lets play go on).
+/// When this sitting started: when the app was opened, or (opened again
+/// within ten minutes of being closed) as much earlier as the sitting
+/// already used ([Sitting]). Restarted when a parent lets play go on, or
+/// after ten minutes away from the app; moved on by the time that was not
+/// the child's (the parent gate, parent mode, 家裡找找, the app in the
+/// background).
 final sessionStartProvider = NotifierProvider<SessionStart, DateTime>(SessionStart.new);
 
 class SessionStart extends Notifier<DateTime> {
   @override
-  DateTime build() => ref.read(clockProvider)();
+  DateTime build() {
+    final now = ref.read(clockProvider)();
+    return ref.read(gameProvider).sitting?.resume(now) ?? now;
+  }
 
   void restart() => state = ref.read(clockProvider)();
 
-  /// Time [d] a parent spent in parent mode is not the child's: the sitting
-  /// starts that much later (never later than now).
+  /// Leaves [d] out of the sitting: it starts that much later (never later
+  /// than now).
   void pause(Duration d) {
-    if (d.isNegative) return;
+    if (d <= Duration.zero) return;
     final now = ref.read(clockProvider)(), later = state.add(d);
     state = later.isAfter(now) ? now : later;
   }
+
+  /// The phone's clock moved by [d]: the sitting's start moves with it, so
+  /// the minutes already played stay as they were.
+  void shift(Duration d) => state = state.add(d);
 }
 
 /// Things said only once per app start (the welcome, 大火車's first how-to).
