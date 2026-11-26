@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
 /// The phone's Mandarin voice cannot read a symbol on its own (Android reads
@@ -29,36 +32,96 @@ bool hasZhuyin(String text) => text.split('').any((c) => homophones.containsKey(
 
 /// Reads things out for children who cannot read yet, in Taiwanese Mandarin.
 abstract interface class Voice {
-  /// Says [zh] (already [speakable]); [slow] for a slower voice.
+  /// Says [zh] (already [speakable]); [slow] for a slower voice. Completes
+  /// when it has been said, or was stopped. Only the newest line is said,
+  /// never after [stop], and never while the app is in the background.
   Future<void> say(String zh, {bool slow = false});
   Future<void> stop();
 }
 
 class SystemVoice implements Voice {
+  SystemVoice() {
+    _life = AppLifecycleListener(onHide: _hide, onShow: _show);
+  }
+
+  late final AppLifecycleListener _life;
   FlutterTts? _tts;
+  Future<FlutterTts>? _setUp;
   double? _rate;
 
-  Future<FlutterTts> _engine() async {
-    final existing = _tts;
-    if (existing != null) return existing;
-    final tts = _tts = FlutterTts();
-    await tts.awaitSpeakCompletion(true);
-    await tts.setLanguage('zh-TW');
-    await tts.setPitch(1.15);
-    return tts;
+  /// Counts the lines asked for (and the stops): only the newest is said.
+  var _turn = 0;
+
+  /// Not null while the app is in the background: lines wait for it, and a
+  /// line cut off by the app going away is said again when it is back.
+  Completer<void>? _back;
+
+  /// The engine, set up once. Every line waits for the whole set-up, so a
+  /// line asked for while the first one (the station's hello) is still
+  /// setting up is not said in the wrong language and then cut off by the
+  /// first one's late stop(): the newer line is the one that is said.
+  Future<FlutterTts> _engine() => _setUp ??= () async {
+        final tts = _tts = FlutterTts();
+        await tts.awaitSpeakCompletion(true);
+        await tts.setLanguage('zh-TW');
+        await tts.setPitch(1.15);
+        return tts;
+      }();
+
+  void _hide() {
+    _back ??= Completer<void>();
+    unawaited(_quiet());
+  }
+
+  /// Stops the engine's line (not the turns: the line is said again later).
+  Future<void> _quiet() async {
+    try {
+      await _tts?.stop();
+    } catch (_) {}
+  }
+
+  void _show() {
+    final back = _back;
+    _back = null;
+    back?.complete();
+  }
+
+  /// A newer line (or a stop) while in the background: the lines waiting
+  /// wake up and give way to it.
+  void _wake() {
+    final back = _back;
+    if (back == null) return;
+    _back = Completer<void>();
+    back.complete();
   }
 
   @override
   Future<void> say(String zh, {bool slow = false}) async {
+    final turn = ++_turn;
+    _wake();
     try {
       final tts = await _engine();
-      await tts.stop();
-      final rate = slow ? 0.32 : 0.45;
-      if (rate != _rate) {
-        _rate = rate;
-        await tts.setSpeechRate(rate);
+      while (true) {
+        if (turn != _turn || zh.isEmpty) return;
+        // Nothing is said in the background: the newest line waits.
+        final back = _back;
+        if (back != null) {
+          await back.future;
+          continue;
+        }
+        await tts.stop();
+        final rate = slow ? 0.32 : 0.45;
+        if (rate != _rate) {
+          _rate = rate;
+          await tts.setSpeechRate(rate);
+        }
+        // A newer line, or a screen that was left, while this one waited.
+        if (turn != _turn) return;
+        if (_back != null) continue;
+        await tts.speak(speakable(zh));
+        // Cut off by the app going to the background: again when it is back.
+        if (_back == null || turn != _turn) return;
       }
-      if (zh.isNotEmpty) await tts.speak(speakable(zh));
     } catch (_) {
       // No speech engine (tests, or a phone without one): the pictures and
       // the words on screen are enough.
@@ -67,10 +130,14 @@ class SystemVoice implements Voice {
 
   @override
   Future<void> stop() async {
+    _turn++;
+    _wake();
     try {
       await _tts?.stop();
     } catch (_) {}
   }
+
+  void dispose() => _life.dispose();
 }
 
 class SilentVoice implements Voice {
